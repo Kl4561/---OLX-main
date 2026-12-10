@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Новый аккаунт — Publications Board</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="register">
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="brand">
+        <span class="brand__title">Publications Board</span>
+        <span class="brand__badge">FastAPI</span>
+      </div>
+
+      <nav class="nav">
+        <a class="nav__link" href="index.html">Публикации</a>
+        <a class="nav__link" href="login.html">Логин</a>
+        <a class="nav__link nav__link--active" href="register.html">Новый аккаунт</a>
+        <a class="nav__link" href="admin.html">Админ-панель</a>
+      </nav>
+
+      <div class="session-box">
+        <span id="currentUserBadge" class="badge">Статус не запрошен</span>
+        <button id="refreshWhoBtn" class="btn btn--ghost btn--sm" type="button">/who am i</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <aside class="sidebar">
+      <section class="card">
+        <h2 class="card__title">Ответы API</h2>
+        <pre id="consoleLog" class="console-log">Готов к работе...</pre>
+      </section>
+    </aside>
+
+    <section class="content">
+      <div class="card">
+        <h2 class="card__title">Создание нового аккаунта</h2>
+
+        <form id="registerForm" class="stack">
+          <div class="field">
+            <label for="regLoginInput">login</label>
+            <input id="regLoginInput" name="login" type="text" placeholder="login" />
+          </div>
+
+          <div class="field">
+            <label for="regPasswordInput">password</label>
+            <input id="regPasswordInput" name="password" type="password" placeholder="password" />
+          </div>
+
+          <div class="actions-end">
+            <a class="btn btn--ghost" href="login.html">Назад ко входу</a>
+            <button class="btn btn--primary" type="submit">Создать аккаунт (/new account)</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
