@@ -12,9 +12,9 @@ app = FastAPI()
 front_dir = Path(__file__).resolve().parent / "front"
 app.mount("/app", StaticFiles(directory=front_dir, html=True), name="front")
 
-#Вся папка front- вайбкод. Раздражает. Выбора нет.
+#Фронт доработать
 
-userID = int(0)
+userID = int(0) #Session?
 
 DB = "databases/publications.db"
 DB2 = "databases/users.db"
@@ -61,7 +61,7 @@ def get_comment(pub_id: int):
     users.close()
     if user == None: 
         raise HTTPException(status_code=404, detail="Log in first")
-    if "banned" == user[0]:
+    if user[0] == "banned":
         raise HTTPException(status_code=403, detail="You are banned")
     
     conn = get_connection_comments()
@@ -93,7 +93,6 @@ def add_publication(publication: Publication):
 def update_publication(pub_id: int, publication: Publication):
     pubs = get_connection_publications()
     pub=pubs.execute("SELECT poster FROM publications WHERE id = ?",(pub_id,)).fetchone()
-    pubs.commit()
     pubs.close()
 
     users = get_connection_users()
@@ -123,13 +122,11 @@ def update_publication(pub_id: int, publication: Publication):
 @app.delete("/publications/{id}")
 def delete_publication(pub_id: int):
     pubs = get_connection_publications()
-    pub=pubs.execute("SELECT poster FROM publications WHERE id = ?",(pub_id,)).fetchone()
-    pubs.commit() 
+    pub=pubs.execute("SELECT poster FROM publications WHERE id = ?",(pub_id,)).fetchone() 
     pubs.close()
 
     users = get_connection_users()
-    user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone()
-    users.commit() 
+    user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone() 
     users.close()
 
     if pub == None: 
@@ -165,7 +162,6 @@ def buy_publication(pub_id: int):
 
     users = get_connection_users()
     user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone()
-    users.commit()
     users.close()
 
     if user == None: 
@@ -223,7 +219,6 @@ def adm_ban_user(user_id: int):
 def adm_publication_delete(pub_id: int):
     users = get_connection_users()
     user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone()
-    users.commit() 
     users.close()
     if user == None: 
         raise HTTPException(status_code=403, detail="Log in first")

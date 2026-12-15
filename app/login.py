@@ -42,5 +42,3 @@ def endpoints(app: FastAPI) -> None:
         main.userID = int(x[0]) 
         conn.close() 
         return {"message": "Logged in"}
-
-#Можно улучшить безопасность. Я бы использовал Cookie... session?

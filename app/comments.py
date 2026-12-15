@@ -1,6 +1,4 @@
-import main
 import sqlite3
-import bcrypt
 from fastapi import FastAPI, HTTPException 
 from pydantic import BaseModel, Field
 
