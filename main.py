@@ -41,7 +41,7 @@ comments.endpoints(app)
 migration.endpoints(app) #Удалить эту строку вместе с файлом migration на защите.
 
 @app.get("/who am i") 
-def checkID():
+def check_ID():
     return {"message": userID} #Доделать личный кабинет
 
 @app.get("/publications") 
@@ -79,7 +79,7 @@ def add_publication(publication: Publication):
     users.close()
     if user == None: 
         raise HTTPException(status_code=404, detail="Log in first")
-    if "banned" == user[0]:
+    if user[0] == "banned":
         raise HTTPException(status_code=403, detail="You are banned")
 
     conn = get_connection_publications() 
@@ -104,7 +104,7 @@ def update_publication(pub_id: int, publication: Publication):
         raise HTTPException(status_code=404, detail="Publication not found") 
     if user == None: 
         raise HTTPException(status_code=404, detail="Log in first")
-    if "banned" == user[0]:
+    if user[0] == "banned":
         raise HTTPException(status_code=403, detail="You are banned")
     if userID != pub[0]:
         raise HTTPException(status_code=403, detail="You can only edit and delete your own publications.")
@@ -136,7 +136,7 @@ def delete_publication(pub_id: int):
         raise HTTPException(status_code=404, detail="Publication not found") 
     if users == None: 
         raise HTTPException(status_code=403, detail="Log in first")
-    if "banned" == user[0]:
+    if user[0] == "banned":
         raise HTTPException(status_code=403, detail="You are banned")
     if userID != pub[0]:
         raise HTTPException(status_code=403, detail="You can only edit and delete your own publications.") 
@@ -170,13 +170,13 @@ def buy_publication(pub_id: int):
 
     if user == None: 
         raise HTTPException(status_code=403, detail="Log in first")
-    if "banned" == user[0]:
+    if user[0] == "banned":
         raise HTTPException(status_code=403, detail="You are banned")
     if pub == None: 
         raise HTTPException(status_code=404, detail="Publication not found") 
     if userID == pub[0]:
         raise HTTPException(status_code=403, detail="Buying your own publication is forbidden")
-    if 0 == pub2[0]: #Не False а 0!!!
+    if pub2[0] == 0: #Не False а 0!!!
         raise HTTPException(status_code=403, detail="Publication unavailable")
     else:
         conn = get_connection_publications() 
@@ -201,14 +201,14 @@ def test(pub_id: int):
 
 #АДМИН ЭНДПОИНТЫ
 @app.put("/ban/{id}")
-def admin_ban(user_id: int):
+def adm_ban_user(user_id: int):
     users = get_connection_users()
     user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone()
     users.close()
 
     if user == None: 
         raise HTTPException(status_code=403, detail="Log in first")
-    if "admin" != user[0]: 
+    if user[0] != "admin": 
         raise HTTPException(status_code=404, detail="You are not an admin")
     else:
         conn = get_connection_users() 
@@ -220,14 +220,14 @@ def admin_ban(user_id: int):
         return {"message": "banned"}
 
 @app.delete("/publication/{id}")
-def admin_delete(pub_id: int):
+def adm_publication_delete(pub_id: int):
     users = get_connection_users()
     user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone()
     users.commit() 
     users.close()
     if user == None: 
         raise HTTPException(status_code=403, detail="Log in first")
-    if "admin" != user[0]: 
+    if user[0] != "admin": 
         raise HTTPException(status_code=404, detail="You are not an admin")
     else: 
         conn = get_connection_publications() 
@@ -239,13 +239,13 @@ def admin_delete(pub_id: int):
         return {"message": "Publication deleted"}
 
 @app.put("/publications/{id}")
-def admin_update(pub_id: int, publication: Publication):
+def adm_publication_update(pub_id: int, publication: Publication):
     users = get_connection_users()
     user=users.execute("SELECT role FROM users WHERE id = ?",(userID,)).fetchone()
     users.close()
     if user == None: 
         raise HTTPException(status_code=403, detail="Log in first")
-    if "admin" != user[0]:
+    if user[0] != "admin":
         raise HTTPException(status_code=404, detail="You are not an admin")
     else: 
         conn = get_connection_publications() 
