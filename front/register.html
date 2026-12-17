@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Создание аккаунта</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="navbar" class="nav"></header>
+
+  <main class="container">
+    <div class="panel form-box">
+      <h1 style="margin-top:0;">Создать аккаунт</h1>
+      <form id="register-form">
+        <div class="field">
+          <label for="reg-login">Логин</label>
+          <input id="reg-login" name="login" type="text" />
+        </div>
+        <div class="field">
+          <label for="reg-password">Пароль</label>
+          <input id="reg-password" name="password" type="password" />
+        </div>
+        <button class="btn" type="submit">Зарегистрироваться</button>
+      </form>
+
+      <p style="margin-top:16px; font-size:14px; color:var(--muted);">
+        Уже есть аккаунт? <a href="login.html" style="color:var(--accent); text-decoration:underline;">Войти</a>
+      </p>
+    </div>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { renderNavbar, showToast } from "./js/ui.js";
+
+    await renderNavbar("login");
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const login = document.getElementById("reg-login").value.trim();
+      const password = document.getElementById("reg-password").value;
+
+      try {
+        await api.register(login, password);
+        showToast("Аккаунт создан, теперь можно войти", "success");
+        window.location.href = "login.html";
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админ-панель</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="navbar" class="nav"></header>
+
+  <main class="container">
+    <h1 style="margin-top:0;">Админ-панель</h1>
+
+    <section class="panel">
+      <h2 style="margin-top:0;">Новая публикация</h2>
+      <form id="create-pub-form">
+        <div class="field">
+          <label for="pub-name">Название</label>
+          <input id="pub-name" name="name" type="text" />
+        </div>
+        <div class="field">
+          <label for="pub-desc">Описание</label>
+          <input id="pub-desc" name="description" type="text" />
+        </div>
+        <div class="field">
+          <label for="pub-contact">Контакт</label>
+          <input id="pub-contact" name="contact" type="text" />
+        </div>
+        <div class="field">
+          <label for="pub-image">Ссылка на изображение</label>
+          <input id="pub-image" name="image" type="text" />
+        </div>
+        <button class="btn" type="submit">Создать публикацию</button>
+      </form>
+    </section>
+
+    <section class="panel" style="margin-top: 20px;">
+      <h2 style="margin-top:0;">Заблокировать пользователя</h2>
+      <form id="ban-user-form" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="field" style="margin-bottom:0; flex:1; min-width:180px;">
+          <label for="ban-user-id">ID пользователя</label>
+          <input id="ban-user-id" name="user_id" type="text" />
+        </div>
+        <button class="btn btn-secondary" type="submit">Забанить</button>
+      </form>
+    </section>
+
+    <section class="panel" style="margin-top: 20px;">
+      <h2 style="margin-top:0;">Список публикаций</h2>
+      <div id="admin-pubs-list">Загрузка...</div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { renderNavbar, showToast, escapeHtml } from "./js/ui.js";
+
+    const state = await renderNavbar("admin");
+    if (!state.isAdmin) {
+      showToast("Доступ только для администратора", "error");
+    }
+
+    const listEl = document.getElementById("admin-pubs-list");
+
+    async function loadAdminPubs() {
+      try {
+        const data = await api.getPublications();
+        const items = Array.isArray(data) ? data : (data.items || data.publications || []);
+
+        if (items.length === 0) {
+          listEl.innerHTML = `<p style="color:var(--muted);">Публикаций пока нет.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = items.map((pub, idx) => {
+          const id = pub.id ?? pub.pub_id ?? idx + 1;
+          const available = pub.isAvailable !== false;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); flex-wrap:wrap;">
+              <div>
+                <strong>#${escapeHtml(id)} — ${escapeHtml(pub.name)}</strong>
+                <div style="font-size:14px; color:var(--muted);">${escapeHtml(pub.description || "")}</div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="badge ${available ? "badge-ok" : "badge-off"}">
+                  ${available ? "Доступно" : "Недоступно"}
+                </span>
+                <button class="btn btn-secondary toggle-avail-btn" type="button" data-id="${escapeHtml(id)}" data-avail="${available}">
+                  ${available ? "Скрыть" : "Открыть"}
+                </button>
+                <button class="btn btn-secondary del-pub-btn" type="button" data-id="${escapeHtml(id)}">
+                  Удалить
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll(".toggle-avail-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.id;
+            const currentAvail = btn.dataset.avail === "true";
+            try {
+              await api.updatePublication(id, { isAvailable: !currentAvail });
+              showToast("Статус обновлён", "success");
+              await loadAdminPubs();
+            } catch (err) {
+              showToast(err.message, "error");
+            }
+          });
+        });
+
+        listEl.querySelectorAll(".del-pub-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.id;
+            try {
+              await api.deletePublication(id);
+              showToast("Публикация удалена", "success");
+              await loadAdminPubs();
+            } catch (err) {
+              showToast(err.message, "error");
+            }
+          });
+        });
+      } catch (err) {
+        listEl.innerHTML = `<p style="color:var(--muted);">Не удалось загрузить публикации.</p>`;
+        showToast(err.message, "error");
+      }
+    }
+
+    document.getElementById("create-pub-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("pub-name").value,
+        description: document.getElementById("pub-desc").value,
+        contact: document.getElementById("pub-contact").value,
+        image: document.getElementById("pub-image").value,
+        isAvailable: true,
+      };
+
+      try {
+        await api.createPublication(payload);
+        e.target.reset();
+        showToast("Публикация создана", "success");
+        await loadAdminPubs();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    document.getElementById("ban-user-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById("ban-user-id").value.trim();
+      try {
+        await api.banUser(userId);
+        e.target.reset();
+        showToast("Пользователь заблокирован", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    await loadAdminPubs();
+  </script>
+</body>
+</html>

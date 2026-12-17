@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Детали публикации</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="navbar" class="nav"></header>
+
+  <main class="container">
+    <div style="margin-bottom: 14px;">
+      <a class="btn btn-secondary" href="index.html">← Назад к списку</a>
+    </div>
+
+    <div id="pub-detail" class="panel">Загрузка...</div>
+
+    <section class="panel" style="margin-top: 20px;">
+      <h3>Комментарии</h3>
+      <div id="comments-list"></div>
+
+      <form id="comment-form" style="margin-top: 14px;">
+        <div class="field">
+          <label for="comment-input">Новый комментарий</label>
+          <input id="comment-input" type="text" placeholder="Введите комментарий..." />
+        </div>
+        <button class="btn" type="submit">Отправить комментарий</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { renderNavbar, showToast, escapeHtml } from "./js/ui.js";
+
+    await renderNavbar("index");
+
+    const params = new URLSearchParams(window.location.search);
+    const pubId = params.get("id");
+    const detailEl = document.getElementById("pub-detail");
+    const commentsEl = document.getElementById("comments-list");
+
+    async function loadPublication() {
+      if (!pubId) {
+        detailEl.innerHTML = "Не указан ID публикации.";
+        return;
+      }
+
+      const data = await api.getPublications();
+      const items = Array.isArray(data) ? data : (data.items || data.publications || []);
+      const pub = items.find((p, i) => String(p.id ?? p.pub_id ?? i + 1) === String(pubId));
+
+      if (!pub) {
+        detailEl.innerHTML = "Публикация не найдена.";
+        return;
+      }
+
+      const available = pub.isAvailable !== false;
+      detailEl.innerHTML = `
+        ${pub.image ? `<img class="detail-img" src="${escapeHtml(pub.image)}" alt="${escapeHtml(pub.name)}" />` : ""}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <h1 style="margin:0;">${escapeHtml(pub.name)}</h1>
+          <span class="badge ${available ? "badge-ok" : "badge-off"}">
+            ${available ? "Доступно" : "Недоступно"}
+          </span>
+        </div>
+        <p style="color:var(--muted);">${escapeHtml(pub.description)}</p>
+        <p><strong>Контакт:</strong> ${escapeHtml(pub.contact)}</p>
+        <button id="buy-btn" class="btn" type="button" ${!available ? "disabled" : ""}>
+          Купить
+        </button>
+      `;
+
+      document.getElementById("buy-btn")?.addEventListener("click", async () => {
+        try {
+          const res = await api.buyPublication(pubId);
+          showToast(res?.message || "Покупка выполнена", "success");
+          await loadPublication();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    }
+
+    async function loadComments() {
+      if (!pubId) return;
+      try {
+        const data = await api.getComments(pubId);
+        const list = Array.isArray(data) ? data : (data.comments || []);
+        if (list.length === 0) {
+          commentsEl.innerHTML = `<p style="color:var(--muted);">Комментариев пока нет.</p>`;
+        } else {
+          commentsEl.innerHTML = list.map((c) => `
+            <div class="comment-item">${escapeHtml(typeof c === "string" ? c : c.comment)}</div>
+          `).join("");
+        }
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    try {
+      await loadPublication();
+      await loadComments();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+
+    document.getElementById("comment-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("comment-input");
+      try {
+        await api.addComment(pubId, input.value.trim());
+        input.value = "";
+        showToast("Комментарий добавлен", "success");
+        await loadComments();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

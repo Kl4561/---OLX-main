@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Публикации</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="navbar" class="nav"></header>
+
+  <main class="container">
+    <h1>Публикации</h1>
+    <div id="pubs-list" class="pubs-grid"></div>
+  </main>
+
+  <script type="module">
+    import { api } from "./js/api.js";
+    import { renderNavbar, showToast, escapeHtml } from "./js/ui.js";
+
+    await renderNavbar("index");
+
+    const listEl = document.getElementById("pubs-list");
+
+    function getPubId(pub, index) {
+      return pub.id ?? pub.pub_id ?? index + 1;
+    }
+
+    try {
+      const data = await api.getPublications();
+      const items = Array.isArray(data) ? data : (data.items || data.publications || []);
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="panel">Публикаций пока нет.</div>`;
+      } else {
+        listEl.innerHTML = items.map((pub, idx) => {
+          const id = getPubId(pub, idx);
+          const available = pub.isAvailable !== false;
+          return `
+            <article class="pub-card" data-id="${id}">
+              <img class="pub-thumb" src="${escapeHtml(pub.image || "")}" alt="${escapeHtml(pub.name)}" onerror="this.style.display='none'" />
+              <div class="pub-body">
+                <h2 class="pub-title">${escapeHtml(pub.name)}</h2>
+                <p class="pub-desc">${escapeHtml(pub.description)}</p>
+                <div class="pub-meta">
+                  <span>Контакт: ${escapeHtml(pub.contact)}</span>
+                  <span class="badge ${available ? "badge-ok" : "badge-off"}">
+                    ${available ? "Доступно" : "Продано / недоступно"}
+                  </span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll(".pub-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            const id = card.getAttribute("data-id");
+            window.location.href = `publication.html?id=${encodeURIComponent(id)}`;
+          });
+        });
+      }
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  </script>
+</body>
+</html>
